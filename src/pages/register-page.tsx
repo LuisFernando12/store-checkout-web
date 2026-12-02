@@ -21,7 +21,7 @@ export function RegisterPage() {
   if (!selectedProduct) return <Navigate to="/" replace />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    if (await register(event)) navigate("/payment");
+    if (await register(event)) navigate("/login", { state: { registered: true } });
   }
 
   return (
@@ -90,7 +90,7 @@ export function RegisterPage() {
             type="submit"
             disabled={busy}
           >
-            {busy ? "Criando conta…" : "Criar conta e continuar"}
+            {busy ? "Criando conta…" : "Criar conta"}
           </button>
         </form>
         <p className="mt-3 text-center text-[10px] leading-normal text-muted">

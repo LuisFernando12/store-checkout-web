@@ -10,6 +10,13 @@ export interface LoginResponse {
   expiresAt: string;
 }
 
+export type OrderStatus = "PENDING" | "PAID" | "REJECTED";
+
+export interface OrderStatusResponse {
+  id: string;
+  orderStatus: OrderStatus;
+}
+
 export interface CheckoutResponse {
   order: {
     id: string;
@@ -77,6 +84,10 @@ export const api = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({ productId, quantityProduct }),
+    }),
+  orderStatus: (token: string, orderId: string) =>
+    request<OrderStatusResponse>(`/order/${orderId}`, {
+      headers: { Authorization: `Bearer ${token}` },
     }),
   approvePayment: (token: string, paymentId: string) =>
     request<void>(`/checkout/simulate-approve/${paymentId}`, {

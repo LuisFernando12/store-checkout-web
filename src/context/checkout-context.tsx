@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { api } from "../services/api";
-import type { CheckoutResponse, Product } from "../services/api";
+import type { CheckoutResponse, OrderStatus, Product } from "../services/api";
 import type { CheckoutContextValue } from "./checkout-context-core";
 import { CheckoutContext } from "./checkout-context-core";
 
@@ -84,11 +84,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     setError("");
     try {
       await api.createUser(name.trim(), email.trim(), password);
-      const session = await api.login(email.trim(), password);
-      setAccessToken(session.accessToken);
-      const result = await api.checkout(session.accessToken, selectedProduct.id, quantity);
-      setCheckout(result);
-      setPaymentRejected(false);
+      setEmail(email.trim());
+      setPassword("");
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível criar sua conta.");
@@ -153,6 +150,16 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const currentOrderId = checkout?.order.id;
+  const refreshOrderStatus = useCallback(async (): Promise<OrderStatus | null> => {
+    if (!currentOrderId || !accessToken) return null;
+    const latestOrder = await api.orderStatus(accessToken, currentOrderId);
+    setCheckout((current) => current?.order.id === currentOrderId
+      ? { ...current, order: { ...current.order, orderStatus: latestOrder.orderStatus } }
+      : current);
+    return latestOrder.orderStatus;
+  }, [accessToken, currentOrderId]);
+
   async function copyPixCode() {
     if (!checkout?.payment.pixCode) return;
     try {
@@ -207,6 +214,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     approvePayment,
     declinePayment,
     retryCheckout,
+    refreshOrderStatus,
     copyPixCode,
     resetCheckout,
   };

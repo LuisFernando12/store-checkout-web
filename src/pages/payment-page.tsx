@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { OrderSummary } from "../components/order-summary";
 import { useCheckout } from "../context/use-checkout";
@@ -21,9 +22,58 @@ export function PaymentPage() {
     approvePayment,
     declinePayment,
     copyPixCode,
+    refreshOrderStatus,
+    setPaymentRejected,
   } = useCheckout();
+  const [statusCheckFailed, setStatusCheckFailed] = useState(false);
+  const orderId = checkout?.order.id;
+
+  useEffect(() => {
+    if (!orderId || paymentRejected) return;
+
+    let active = true;
+    let checking = false;
+    const checkStatus = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const status = await refreshOrderStatus();
+        if (!active || !status) return;
+        setStatusCheckFailed(false);
+        if (status === "REJECTED") setPaymentRejected(true);
+      } catch {
+        if (active) setStatusCheckFailed(true);
+      } finally {
+        checking = false;
+      }
+    };
+
+    void checkStatus();
+    const intervalId = window.setInterval(() => void checkStatus(), 5000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [orderId, paymentRejected, refreshOrderStatus, setPaymentRejected]);
+
   if (!selectedProduct || !checkout) return <Navigate to="/" replace />;
   if (paymentRejected) return <Navigate to="/rejection" replace />;
+
+  const orderStatus = checkout.order.orderStatus;
+  const statusLabel = statusCheckFailed
+    ? "Não foi possível atualizar"
+    : orderStatus === "PAID"
+      ? "Pagamento aprovado"
+      : orderStatus === "REJECTED"
+        ? "Pagamento rejeitado"
+        : "Aguardando pagamento";
+  const statusTone = statusCheckFailed
+    ? "bg-ground text-muted"
+    : orderStatus === "PAID"
+      ? "bg-accent-soft text-accent"
+      : orderStatus === "REJECTED"
+        ? "bg-danger-soft text-danger"
+        : "bg-[#fff5df] text-[#805b12]";
   async function confirmPayment() {
     if (await approvePayment()) navigate("/confirmation");
   }
@@ -43,8 +93,16 @@ export function PaymentPage() {
               Finalize em poucos segundos
             </h2>
           </div>
-          <span className="rounded-full bg-[#fff5df] px-2.5 py-2 text-[10px] font-bold whitespace-nowrap text-[#805b12]">
-            Aguardando pagamento
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[10px] font-bold whitespace-nowrap ${statusTone}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className={`size-1.5 rounded-full ${statusCheckFailed ? "bg-muted" : orderStatus === "PAID" ? "bg-accent" : orderStatus === "REJECTED" ? "bg-danger" : "bg-highlight"}`}
+              aria-hidden="true"
+            />
+            {statusLabel}
           </span>
         </div>
         <div className="my-5.5 grid grid-cols-[minmax(220px,.9fr)_minmax(0,1.1fr)] items-center gap-8 max-sm:grid-cols-1 max-sm:justify-items-center max-sm:gap-5">
@@ -118,6 +176,14 @@ export function PaymentPage() {
               {busy ? "Rejeitando…" : "Simular rejeição do PIX"}
             </button>
           </>
+        )}
+        {orderStatus === "PAID" && (
+          <button
+            className="mt-4 min-h-12 w-full rounded-full border-0 bg-accent px-4 py-3 text-[13px] font-extrabold text-white"
+            onClick={() => navigate("/confirmation")}
+          >
+            Ver confirmação do pedido
+          </button>
         )}
       </article>
       <OrderSummary

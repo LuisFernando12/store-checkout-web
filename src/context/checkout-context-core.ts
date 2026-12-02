@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import type { FormEvent } from "react";
-import type { CheckoutResponse, Product } from "../services/api";
+import type { CheckoutResponse, OrderStatus, Product } from "../services/api";
 
 export interface CheckoutContextValue {
   products: Product[];
@@ -29,6 +29,7 @@ export interface CheckoutContextValue {
   approvePayment: () => Promise<boolean>;
   declinePayment: () => Promise<boolean>;
   retryCheckout: () => Promise<boolean>;
+  refreshOrderStatus: () => Promise<OrderStatus | null>;
   copyPixCode: () => Promise<void>;
   resetCheckout: () => void;
 }

@@ -1,10 +1,12 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import type { FormEvent } from "react";
 import { OrderSummary } from "../components/order-summary";
 import { useCheckout } from "../context/use-checkout";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const accountCreated = (location.state as { registered?: boolean } | null)?.registered;
   const {
     selectedProduct,
     quantity,
@@ -35,6 +37,11 @@ export function LoginPage() {
           Entre com o e-mail e a senha da sua conta para confirmar o pedido e
           gerar seu PIX.
         </p>
+        {accountCreated && (
+          <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" role="status">
+            Conta criada com sucesso. Entre com seu e-mail e senha para continuar.
+          </p>
+        )}
         <form className="grid gap-2.25" onSubmit={submit}>
           <label className="mt-1 text-[11px] font-bold" htmlFor="email">
             E-mail
