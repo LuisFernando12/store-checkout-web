@@ -9,6 +9,7 @@ A responsive React storefront and checkout flow for a PIX payment API. Customers
 - Account registration and login.
 - Authenticated order and PIX payment creation.
 - PIX QR code display and copy-and-paste payment code.
+- Automatic payment status refresh while the customer waits for payment.
 - Payment approval and rejection simulation controls in development builds only.
 - Payment confirmation and rejection pages.
 - Responsive layouts for desktop and mobile.
@@ -100,8 +101,8 @@ The preview server serves the built frontend; the API must still be available at
 | --- | --- | --- |
 | `/` | Products and cart | Loads products and lets the customer select one product and quantity. |
 | `/login` | Sign in | Authenticates the customer and creates an order and PIX payment. |
-| `/register` | Create account | Creates an account, signs in, then creates an order and PIX payment. |
-| `/payment` | PIX payment | Displays the QR code, payment code, amount, and order summary. |
+| `/register` | Create account | Creates an account, then redirects to sign in. Registration does not sign the customer in or create an order automatically. |
+| `/payment` | PIX payment | Displays the QR code, payment code, and order summary, and refreshes the order status automatically while awaiting payment. |
 | `/rejection` | Payment not completed | Explains a rejected payment and offers navigation back to the PIX or cart. |
 | `/confirmation` | Payment confirmed | Shows the order reference and amount after approval. |
 
@@ -117,6 +118,7 @@ The client calls these routes under the `/api` prefix:
 | `POST` | `/user` | Register a customer. |
 | `POST` | `/auth/login` | Obtain a bearer access token. |
 | `POST` | `/checkout` | Create an order and request a PIX payment. |
+| `GET` | `/order/:id` | Refresh the current order status on the payment screen. |
 | `POST` | `/checkout/simulate-approve/:paymentId` | Simulate approval from the payment screen in development. |
 | `POST` | `/checkout/simulate-decline/:paymentId` | Simulate rejection from the payment screen in development. |
 
